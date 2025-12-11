@@ -1,0 +1,1090 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Weakest Link Scoring Board</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    body {
+      margin: 0;
+      padding: 20px;
+      background: #0b1020;
+      color: #f9f9f9;
+      display: flex;
+      justify-content: center;
+      align-items: stretch;
+      height: 100vh;
+    }
+
+    .layout {
+      display: flex;
+      gap: 16px;
+      max-width: 1100px;
+      width: 100%;
+    }
+
+    .board {
+      flex: 1;
+      background: #151a2e;
+      border-radius: 16px;
+      padding: 20px 24px 24px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Question + Answer area */
+    .panel-question {
+      background: #111528;
+      border-radius: 12px;
+      padding: 14px 18px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .question-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      opacity: 0.7;
+      margin-bottom: 4px;
+    }
+
+    .question-text {
+      font-size: 36px;
+      font-weight: 600;
+      line-height: 1.3;
+      word-wrap: break-word;
+      min-height: 70px;
+    }
+
+    .answer-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      opacity: 0.7;
+    }
+
+    .answer-text {
+      font-size: 24px;
+      font-weight: 600;
+      line-height: 1.2;
+      min-height: 40px;
+    }
+
+    .answer-correct {
+      color: #2ecc71;
+    }
+
+    .answer-wrong {
+      color: #e74c3c;
+    }
+
+    .board-header {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+    }
+
+    .top-row {
+      display: flex;
+      gap: 16px;
+    }
+
+    .panel {
+      background: #111528;
+      border-radius: 12px;
+      padding: 16px 18px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .panel-bank { flex: 1.2; }
+    .panel-timer { flex: 1; }
+    .panel-ladder { flex: 1; }
+
+    .label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      opacity: 0.7;
+      margin-bottom: 4px;
+    }
+
+    .bank-value {
+      font-size: 40px;
+      font-weight: 700;
+      color: #f9f9f9;
+    }
+
+    .timer-value {
+      font-size: 36px;
+      font-weight: 700;
+    }
+
+    .ladder-title {
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+
+    .ladder {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .ladder-item {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 6px 10px;
+      border-radius: 8px;
+      margin-bottom: 3px;
+      font-size: 20px;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid transparent;
+      color: #f9f9f9;
+    }
+
+    .ladder-item.zero {
+      opacity: 0.6;
+      font-style: italic;
+    }
+
+    /* Green chain (past + current) */
+    .ladder-item.chain-correct {
+      background: linear-gradient(90deg, #1f8b4c, #27ae60);
+      border-color: rgba(255, 255, 255, 0.6);
+      color: #6c757d;
+      box-shadow: 0 0 14px rgba(39, 174, 96, 0.7);
+    }
+
+    .ladder-item.chain-current {
+      color: #ffffff !important;
+    }
+
+    .ladder-item.chain-wrong {
+      background: linear-gradient(90deg, #a93226, #c0392b);
+      border-color: rgba(255, 255, 255, 0.6);
+      color: #ffffff;
+      box-shadow: 0 0 14px rgba(192, 57, 43, 0.7);
+    }
+
+    .ladder-item.chain-bank {
+      background: linear-gradient(90deg, #f1c40f, #f39c12);
+      border-color: rgba(255, 255, 255, 0.6);
+      color: #111111;
+      box-shadow: 0 0 14px rgba(243, 156, 18, 0.7);
+    }
+
+    /* Controls */
+    .control-column {
+      width: 190px;
+      background: #111528;
+      border-radius: 16px;
+      padding: 14px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      border: 1px solid rgba(255,255,255,0.12);
+    }
+
+    .control-title {
+      font-size: 12px;
+      text-transform: uppercase;
+      opacity: 0.7;
+      margin-bottom: 6px;
+    }
+
+    button {
+      border: none;
+      border-radius: 999px;
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.05s;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+
+    button:active {
+      transform: translateY(1px);
+    }
+
+    .btn-correct { background: #1f8b4c; color: white; }
+    .btn-wrong { background: #c0392b; color: white; }
+    .btn-bank { background: #f1c40f; color: #111; }
+    .btn-reset-round { background: #34495e; color: #f9f9f9; }
+    .btn-reset-game { background: #7f8c8d; color: #f9f9f9; }
+
+    .btn-ghost {
+      background: transparent;
+      color: #d0d3d8;
+      border: 1px solid rgba(255,255,255,0.15);
+    }
+
+    .btn-ghost-small {
+      background: transparent;
+      color: #d0d3d8;
+      border: 1px solid rgba(255,255,255,0.15);
+      padding: 4px 8px;
+      font-size: 10px;
+    }
+
+    .control-separator {
+      margin: 6px 0;
+      border: none;
+      border-top: 1px solid rgba(255,255,255,0.12);
+    }
+
+    /* History panel */
+    .history-panel {
+      position: fixed;
+      bottom: 20px;
+      left: 20px;
+      width: 260px;
+      max-height: 220px;
+      background: #111528;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      padding: 10px 12px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+      display: none;
+    }
+
+    .history-title {
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .history {
+      font-size: 12px;
+      max-height: 180px;
+      overflow-y: auto;
+    }
+
+    .history-entry {
+      opacity: 0.8;
+      margin-bottom: 2px;
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <div class="board">
+      <!-- Question & Answer area -->
+      <div class="panel-question" id="qaPanel">
+        <div class="question-label">Question</div>
+        <div class="question-text" id="questionText">
+          No questions loaded.
+        </div>
+        <div class="answer-label">Answer</div>
+        <div class="answer-text" id="answerText"></div>
+      </div>
+
+      <div class="board-header">
+        <button class="btn-ghost-small" id="btnToggleControls">Hide Controls</button>
+      </div>
+
+      <div class="top-row">
+        <div class="panel panel-bank">
+          <div class="label">Team Bank</div>
+          <div class="bank-value" id="bankTotal">0</div>
+        </div>
+        <div class="panel panel-timer">
+          <div class="label">Timer</div>
+          <div class="timer-value" id="timerDisplay">02:00</div>
+        </div>
+      </div>
+
+      <div class="panel panel-ladder">
+        <div class="ladder-title">Money Ladder</div>
+        <ul class="ladder" id="ladderList"></ul>
+      </div>
+    </div>
+
+    <!-- Right-side vertical controls -->
+    <div class="control-column" id="controlColumn">
+      <div class="control-title">Controls</div>
+
+      <!-- Game start -->
+      <button class="btn-ghost" id="btnStartGame">▶ Start Game</button>
+
+      <!-- Scoring -->
+      <button class="btn-correct" id="btnCorrect">✅ Correct (Z)</button>
+      <button class="btn-wrong" id="btnWrong">❌ Wrong (X)</button>
+      <button class="btn-bank" id="btnBank">🏦 Bank (C)</button>
+
+      <hr class="control-separator" />
+
+      <!-- Questions -->
+      <button class="btn-ghost" id="btnLoadQuestions">📂 Load Q&A (TXT)</button>
+      <button class="btn-ghost" id="btnNextQuestion">➡ Next Question (N)</button>
+      <button class="btn-ghost" id="btnOpenAnswerWindow">🪟 Open Answer Screen</button>
+      <button class="btn-ghost" id="btnToggleQA">🙈 Hide Q&A</button>
+
+      <hr class="control-separator" />
+
+      <!-- History -->
+      <button class="btn-ghost" id="btnToggleHistory">📜 Show History</button>
+      <button class="btn-ghost" id="btnToggleTimestamps">⏱ Show Timestamps</button>
+
+      <hr class="control-separator" />
+
+      <!-- Resets -->
+      <button class="btn-reset-round" id="btnResetRound">🔄 Reset Round</button>
+      <button class="btn-reset-game" id="btnResetGame">🧨 Reset Game</button>
+    </div>
+  </div>
+
+  <!-- History panel -->
+  <div class="history-panel" id="historyPanel">
+    <div class="history-title">History</div>
+    <div class="history" id="history"></div>
+  </div>
+
+  <!-- Hidden file input for loading Q&A -->
+  <input type="file" id="fileInput" accept=".txt" style="display:none" />
+
+  <!-- Background music (loop) -->
+  <audio id="bgMusic" src="background.mp3" preload="auto" loop></audio>
+
+  <!-- Time's up sound -->
+  <audio id="timeupSound" src="timeup.mp3" preload="auto"></audio>
+
+  <!-- SFX -->
+  <audio id="sfxCorrect" src="correct.mp3" preload="auto"></audio>
+  <audio id="sfxWrong" src="wrong.mp3" preload="auto"></audio>
+  <audio id="sfxBank" src="bank.mp3" preload="auto"></audio>
+
+  <script>
+    // =========================
+    // CONFIGURATION
+    // =========================
+
+    const ladder = [
+      0,
+      200,
+      300,
+      500,
+      800,
+      1000,
+      1100,
+      1400,
+      1700,
+      2000
+    ];
+
+    const ROUND_DURATION_MS = 2 * 60 * 1000; // 2 minutes
+
+    let currentIndex = 0;
+    let bankTotal = 0;
+
+    let historyEntries = [];
+
+    let remainingMs = ROUND_DURATION_MS;
+    let timerInterval = null;
+    let timerRunning = false;
+    let roundFrozen = false;
+
+    let historyVisible = false;
+    let showTimestamps = false;
+    let controlsVisible = true;
+
+    // Q&A pairs: [{ q: "...", a: "..." }, ...]
+    let qaPairs = [];
+    let currentQuestionIndex = -1;
+
+    // For flashing the answer
+    let answerTimeoutId = null;
+
+    // Flash flags
+    let wrongFlashActive = false;
+    let bankFlashActive = false;
+    let lastBankedIndex = 0;
+
+    // Answer window
+    let answerWindow = null;
+
+    // Names logic
+    let nameIndex = 0;
+    let currentPlayerName = "";
+
+    // Game state
+    let gameStarted = false;
+
+    // Audio
+    const bgMusic     = document.getElementById("bgMusic");
+    const timeupSound = document.getElementById("timeupSound");
+    const sfxCorrect  = document.getElementById("sfxCorrect");
+    const sfxWrong    = document.getElementById("sfxWrong");
+    const sfxBank     = document.getElementById("sfxBank");
+
+    const qaPanel       = document.getElementById("qaPanel");
+    const btnToggleQA   = document.getElementById("btnToggleQA");
+    let qaVisible       = true;
+
+    let bgStarted = false;
+
+    function startBgMusicOnce() {
+      if (bgStarted) return;
+      bgStarted = true;
+      bgMusic.play().catch(() => {
+        bgStarted = false; // allow retry if blocked
+      });
+    }
+
+    function playCorrectSound() {
+      sfxCorrect.currentTime = 0;
+      sfxCorrect.play().catch(() => {});
+    }
+
+    function playWrongSound() {
+      sfxWrong.currentTime = 0;
+      sfxWrong.play().catch(() => {});
+    }
+
+    function playBankSound() {
+      sfxBank.currentTime = 0;
+      sfxBank.play().catch(() => {});
+    }
+
+    // DOM references
+    const bankTotalEl        = document.getElementById("bankTotal");
+    const timerDisplayEl     = document.getElementById("timerDisplay");
+    const ladderListEl       = document.getElementById("ladderList");
+    const historyEl          = document.getElementById("history");
+    const historyPanelEl     = document.getElementById("historyPanel");
+    const questionTextEl     = document.getElementById("questionText");
+    const answerTextEl       = document.getElementById("answerText");
+    const controlColumnEl    = document.getElementById("controlColumn");
+
+    const btnCorrect          = document.getElementById("btnCorrect");
+    const btnWrong            = document.getElementById("btnWrong");
+    const btnBank             = document.getElementById("btnBank");
+    const btnResetRound       = document.getElementById("btnResetRound");
+    const btnResetGame        = document.getElementById("btnResetGame");
+    const btnToggleHistory    = document.getElementById("btnToggleHistory");
+    const btnToggleTimestamps = document.getElementById("btnToggleTimestamps");
+    const btnNextQuestion     = document.getElementById("btnNextQuestion");
+    const btnLoadQuestions    = document.getElementById("btnLoadQuestions");
+    const fileInput           = document.getElementById("fileInput");
+    const btnToggleControls   = document.getElementById("btnToggleControls");
+    const btnOpenAnswerWindow = document.getElementById("btnOpenAnswerWindow");
+    const btnStartGame        = document.getElementById("btnStartGame");
+
+    // =========================
+    // RENDERING
+    // =========================
+    function formatMoney(v) {
+      return v.toLocaleString("en-PH");
+    }
+
+    function formatTime(ms) {
+      const totalSeconds = Math.max(0, Math.floor(ms / 1000));
+      const minutes = Math.floor(totalSeconds / 60)
+        .toString()
+        .padStart(2, "0");
+      const seconds = (totalSeconds % 60).toString().padStart(2, "0");
+      return `${minutes}:${seconds}`;
+    }
+
+    function renderLadder() {
+      ladderListEl.innerHTML = "";
+      for (let i = ladder.length - 1; i >= 0; i--) {
+        const li = document.createElement("li");
+        li.classList.add("ladder-item");
+        if (i === 0) li.classList.add("zero");
+
+        const inChainNormal = (i === 0) || (i > 0 && i <= currentIndex);
+
+        if (inChainNormal) {
+          if (wrongFlashActive) {
+            li.classList.add("chain-wrong");
+          } else if (bankFlashActive) {
+            li.classList.add("chain-bank");
+          } else {
+            li.classList.add("chain-correct");
+          }
+
+          if (!wrongFlashActive && !bankFlashActive) {
+            if (i === currentIndex) {
+              li.classList.add("chain-current");
+            }
+          }
+        }
+
+        li.textContent = formatMoney(ladder[i]);
+        ladderListEl.appendChild(li);
+      }
+    }
+
+    function renderStats() {
+      bankTotalEl.textContent = formatMoney(bankTotal);
+      timerDisplayEl.textContent = formatTime(remainingMs);
+    }
+
+    function renderHistory() {
+      if (!historyVisible) return;
+      historyEl.innerHTML = "";
+      historyEntries.slice(-40).forEach(({ time, text }) => {
+        const div = document.createElement("div");
+        div.classList.add("history-entry");
+        div.textContent = showTimestamps ? `[${time}] ${text}` : text;
+        historyEl.appendChild(div);
+      });
+      historyEl.scrollTop = historyEl.scrollHeight;
+    }
+
+    function logHistory(text) {
+      const time = new Date().toLocaleTimeString("en-PH", {
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit"
+      });
+      historyEntries.push({ time, text });
+      renderHistory();
+    }
+
+    function updateUI() {
+      renderLadder();
+      renderStats();
+      renderHistory();
+    }
+
+    function applyHistoryVisibility() {
+      historyPanelEl.style.display = historyVisible ? "block" : "none";
+      btnToggleHistory.textContent = historyVisible
+        ? "📜 Hide History"
+        : "📜 Show History";
+    }
+
+    function applyTimestampLabel() {
+      btnToggleTimestamps.textContent = showTimestamps
+        ? "⏱ Hide Timestamps"
+        : "⏱ Show Timestamps";
+      renderHistory();
+    }
+
+    function applyControlsVisibility() {
+      controlColumnEl.style.display = controlsVisible ? "flex" : "none";
+      btnToggleControls.textContent = controlsVisible ? "Hide Controls" : "Show Controls";
+    }
+
+    // =========================
+    // TIMER LOGIC
+    // =========================
+    function startTimerIfNeeded() {
+      if (timerRunning || roundFrozen) return;
+      timerRunning = true;
+
+      timerInterval = setInterval(() => {
+        remainingMs -= 1000;
+        if (remainingMs <= 0) {
+          remainingMs = 0;
+          stopTimer();
+          roundFrozen = true;
+          logHistory("Time's up – round frozen.");
+          timeupSound.currentTime = 0;
+          timeupSound.play().catch(() => {});
+        }
+        renderStats();
+      }, 1000);
+    }
+
+    function stopTimer() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+      timerRunning = false;
+    }
+
+    function resetTimerToFull() {
+      stopTimer();
+      remainingMs = ROUND_DURATION_MS;
+      roundFrozen = false;
+      renderStats();
+    }
+
+    // =========================
+    // GAME LOGIC
+    // =========================
+    function isFlashActive() {
+      return wrongFlashActive || bankFlashActive;
+    }
+
+    function guardIfFrozen() {
+      if (!gameStarted) {
+        logHistory("Game not started – press Start Game.");
+        return true;
+      }
+      if (roundFrozen) {
+        logHistory("Round is frozen – reset round or game to continue.");
+        return true;
+      }
+      if (isFlashActive()) {
+        return true;
+      }
+      return false;
+    }
+
+    function autoBankTopIfReached() {
+      if (currentIndex === ladder.length - 1) {
+        const amount = ladder[currentIndex];
+        bankTotal += amount;
+        logHistory(
+          "AUTO-BANK – reached top of ladder. Added " +
+            formatMoney(amount) +
+            ". Bank now " +
+            formatMoney(bankTotal) +
+            "."
+        );
+        currentIndex = 0;
+      }
+    }
+
+    function handleCorrect() {
+      if (guardIfFrozen()) return;
+      // Timer & bg already started on Start Game; keep this call safe:
+      startTimerIfNeeded();
+
+      if (currentIndex < ladder.length - 1) {
+        currentIndex++;
+        logHistory("Correct – moved up to " + formatMoney(ladder[currentIndex]) + ".");
+        autoBankTopIfReached();
+      } else {
+        autoBankTopIfReached();
+      }
+      updateUI();
+      playCorrectSound();
+      showAnswerAndQueueNext(true);
+    }
+
+    function handleWrong() {
+      if (guardIfFrozen()) return;
+      startTimerIfNeeded();
+
+      if (currentIndex > 0) {
+        logHistory("Wrong – lost " + formatMoney(ladder[currentIndex]) + " and reset chain.");
+      } else {
+        logHistory("Wrong – no chain yet.");
+      }
+
+      wrongFlashActive = true;
+      updateUI();
+      playWrongSound();
+      showAnswerAndQueueNext(false);
+
+      setTimeout(() => {
+        wrongFlashActive = false;
+        currentIndex = 0;
+        updateUI();
+      }, 1000);
+    }
+
+    function handleBank() {
+      if (guardIfFrozen()) return;
+      startTimerIfNeeded();
+
+      const amount = ladder[currentIndex];
+      if (amount > 0) {
+        bankTotal += amount;
+        logHistory(
+          "BANK – added " +
+            formatMoney(amount) +
+            ". Bank now " +
+            formatMoney(bankTotal) +
+            "."
+        );
+
+        bankFlashActive = true;
+        lastBankedIndex = currentIndex;
+
+        bankTotalEl.style.color = "#f1c40f";
+        updateUI();
+        playBankSound();
+
+        setTimeout(() => {
+          bankFlashActive = false;
+          currentIndex = 0;
+          bankTotalEl.style.color = "#f9f9f9";
+          updateUI();
+        }, 1000);
+      } else {
+        logHistory("BANK pressed at 0 – nothing added.");
+        playBankSound();
+      }
+    }
+
+    function handleResetRound() {
+      currentIndex = 0;
+      wrongFlashActive = false;
+      bankFlashActive = false;
+      logHistory(
+        "Round reset – chain cleared; bank kept at " + formatMoney(bankTotal) + "."
+      );
+      resetTimerToFull();
+      clearAnswer();
+      updateUI();
+    }
+
+    function handleResetGame() {
+      currentIndex = 0;
+      bankTotal = 0;
+      historyEntries = [];
+      wrongFlashActive = false;
+      bankFlashActive = false;
+      gameStarted = false;
+      logHistory("Game reset – chain, bank, and timer cleared.");
+      resetTimerToFull();
+      clearAnswer();
+      questionTextEl.textContent = "No questions loaded.";
+      updateAnswerWindow("No questions loaded.", "");
+      updateUI();
+      renderHistory();
+    }
+
+    // =========================
+    // START GAME
+    // =========================
+    function startGame() {
+      if (qaPairs.length === 0) {
+        questionTextEl.textContent = "No questions loaded. Load Q&A first.";
+        updateAnswerWindow("No questions loaded. Load Q&A first.", "");
+        logHistory("Cannot start – no questions loaded.");
+        return;
+      }
+      gameStarted = true;
+      currentQuestionIndex = 0;
+      nameIndex = 0;
+      resetTimerToFull();
+      clearAnswer();
+      startBgMusicOnce();     // start background sound on Start Game
+      startTimerIfNeeded();   // start timer on Start Game
+      renderQuestion();
+      logHistory("Game started.");
+    }
+
+    // =========================
+    // ANSWER WINDOW + NAMES
+    // =========================
+    function openAnswerWindow() {
+      if (!answerWindow || answerWindow.closed) {
+        answerWindow = window.open(
+          "",
+          "AnswerWindow",
+          "width=900,height=500,top=100,left=100"
+        );
+        answerWindow.document.write(`
+          <html>
+          <head>
+            <title>Answer Screen</title>
+            <style>
+              body {
+                background: #000;
+                color: #00ff99;
+                font-family: Arial, sans-serif;
+                padding: 20px;
+              }
+              .label {
+                font-size: 16px;
+                opacity: 0.7;
+                text-transform: uppercase;
+                margin-bottom: 6px;
+              }
+              .q {
+                font-size: 34px;
+                margin-bottom: 20px;
+                line-height: 1.3;
+              }
+              .a {
+                font-size: 40px;
+                font-weight: bold;
+                margin-top: 20px;
+              }
+              .names-box-title {
+                margin-top: 24px;
+                font-size: 16px;
+                color: #66ffaa;
+              }
+              textarea {
+                width: 100%;
+                height: 120px;
+                background: #111;
+                color: #00ff99;
+                border: 1px solid #066;
+                padding: 8px;
+                font-size: 14px;
+                resize: vertical;
+              }
+              #startBtn {
+                margin-top: 16px;
+                padding: 8px 16px;
+                background: #00aa66;
+                color: #000;
+                border-radius: 999px;
+                border: none;
+                font-size: 14px;
+                font-weight: bold;
+                cursor: pointer;
+              }
+              #startBtn:active {
+                transform: translateY(1px);
+              }
+              .hint {
+                margin-top: 6px;
+                font-size: 12px;
+                opacity: 0.7;
+              }
+            </style>
+          </head>
+          <body>
+            <div class="label">Current Player + Question</div>
+            <div class="q" id="qText">Waiting for questions...</div>
+
+            <div class="label">Answer</div>
+            <div class="a" id="aText">Waiting...</div>
+
+            <div class="names-box-title">Enter player names (one per line):</div>
+            <textarea id="namesInput" placeholder="Juan\nMaria\nPaolo"></textarea>
+
+            <button id="startBtn">▶ Start Game</button>
+            <div class="hint">Shortcuts here: Z = Correct, X = Wrong, C = Bank</div>
+          </body>
+          </html>
+        `);
+        answerWindow.document.close();
+
+        const doc = answerWindow.document;
+        const startBtn = doc.getElementById("startBtn");
+        if (startBtn) {
+          startBtn.addEventListener("click", () => {
+            startGame();
+          });
+        }
+
+        // Keyboard in Answer Screen: Z = Correct, X = Wrong, C = Bank
+        doc.addEventListener("keydown", (e) => {
+          const key = e.key.toLowerCase();
+          if (key === "z") {
+            handleCorrect();
+          } else if (key === "x") {
+            handleWrong();
+          } else if (key === "c") {
+            handleBank();
+          }
+        });
+      }
+    }
+
+    function updateAnswerWindow(question, answer) {
+      if (!answerWindow || answerWindow.closed) return;
+
+      const qEl = answerWindow.document.getElementById("qText");
+      const aEl = answerWindow.document.getElementById("aText");
+
+      if (!qEl || !aEl) return;
+
+      if (!gameStarted) {
+        qEl.textContent = question || "Questions loaded. Press Start Game.";
+        aEl.textContent = "";
+        return;
+      }
+
+      let finalQuestion = question || "";
+
+      if (currentPlayerName && question) {
+        finalQuestion = currentPlayerName + ": " + question;
+      }
+
+      qEl.textContent = finalQuestion;
+      aEl.textContent = answer || "";
+    }
+
+    // =========================
+    // QUESTION & ANSWER LOGIC
+    // =========================
+    function renderQuestion() {
+      if (qaPairs.length === 0) {
+        questionTextEl.textContent = 'No questions loaded.';
+        currentPlayerName = "";
+        updateAnswerWindow("No questions loaded.", "");
+        return;
+      }
+
+      if (currentQuestionIndex < 0) currentQuestionIndex = 0;
+      const qa = qaPairs[currentQuestionIndex];
+
+      currentPlayerName = "";
+      if (answerWindow && !answerWindow.closed) {
+        const namesBox = answerWindow.document.getElementById("namesInput");
+        if (namesBox) {
+          const names = namesBox.value
+            .split(/\r?\n/)
+            .map(n => n.trim())
+            .filter(n => n.length > 0);
+
+          if (names.length > 0) {
+            currentPlayerName = names[nameIndex % names.length];
+            nameIndex++;
+          }
+        }
+      }
+
+      questionTextEl.textContent = qa.q || "(No question text)";
+      updateAnswerWindow(qa.q || "", qa.a || "");
+    }
+
+    function clearAnswer() {
+      if (answerTimeoutId) {
+        clearTimeout(answerTimeoutId);
+        answerTimeoutId = null;
+      }
+      answerTextEl.textContent = "";
+      answerTextEl.classList.remove("answer-correct", "answer-wrong");
+    }
+
+    function showAnswerAndQueueNext(isCorrect) {
+      if (!gameStarted) return;
+      if (qaPairs.length === 0 || currentQuestionIndex < 0) return;
+      const qa = qaPairs[currentQuestionIndex];
+
+      if (answerTimeoutId) {
+        clearTimeout(answerTimeoutId);
+        answerTimeoutId = null;
+      }
+
+      answerTextEl.textContent = qa.a || "";
+      answerTextEl.classList.remove("answer-correct", "answer-wrong");
+      answerTextEl.classList.add(isCorrect ? "answer-correct" : "answer-wrong");
+
+      updateAnswerWindow(qa.q || "", qa.a || "");
+
+      answerTimeoutId = setTimeout(() => {
+        clearAnswer();
+        nextQuestion();
+        answerTimeoutId = null;
+      }, 1000);
+    }
+
+    function nextQuestion() {
+      if (!gameStarted) return;
+      if (qaPairs.length === 0) return;
+      clearAnswer();
+      currentQuestionIndex = (currentQuestionIndex + 1) % qaPairs.length;
+      renderQuestion();
+    }
+
+    function handleFileSelected(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const text = e.target.result;
+        const lines = text
+          .split(/\r?\n/)
+          .map((q) => q.trim())
+          .filter((q) => q.length > 0);
+
+        qaPairs = [];
+        for (let i = 0; i < lines.length; i += 2) {
+          const q = lines[i] || "";
+          const a = lines[i + 1] || "";
+          qaPairs.push({ q, a });
+        }
+
+        if (qaPairs.length === 0) {
+          questionTextEl.textContent =
+            "File loaded but no Q&A pairs found. Use Q line then A line format.";
+          currentPlayerName = "";
+          gameStarted = false;
+          updateAnswerWindow("No Q&A pairs found.", "");
+        } else {
+          currentQuestionIndex = 0;
+          gameStarted = false;
+          nameIndex = 0;
+          clearAnswer();
+          questionTextEl.textContent = "Questions loaded. Press Start Game.";
+          updateAnswerWindow("Questions loaded. Press Start Game.", "");
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function openFileDialog() {
+      fileInput.value = "";
+      fileInput.click();
+    }
+
+    // =========================
+    // EVENT BINDINGS
+    // =========================
+    btnCorrect.addEventListener("click", handleCorrect);
+    btnWrong.addEventListener("click", handleWrong);
+    btnBank.addEventListener("click", handleBank);
+    btnResetRound.addEventListener("click", handleResetRound);
+    btnResetGame.addEventListener("click", handleResetGame);
+
+    btnToggleQA.addEventListener("click", () => {
+      qaVisible = !qaVisible;
+      qaPanel.style.display = qaVisible ? "flex" : "none";
+      btnToggleQA.textContent = qaVisible ? "🙈 Hide Q&A" : "👁 Show Q&A";
+    });
+
+    btnToggleHistory.addEventListener("click", () => {
+      historyVisible = !historyVisible;
+      applyHistoryVisibility();
+      renderHistory();
+    });
+
+    btnToggleTimestamps.addEventListener("click", () => {
+      showTimestamps = !showTimestamps;
+      applyTimestampLabel();
+    });
+
+    btnNextQuestion.addEventListener("click", nextQuestion);
+    btnLoadQuestions.addEventListener("click", openFileDialog);
+    fileInput.addEventListener("change", handleFileSelected);
+
+    btnToggleControls.addEventListener("click", () => {
+      controlsVisible = !controlsVisible;
+      applyControlsVisibility();
+    });
+
+    btnOpenAnswerWindow.addEventListener("click", openAnswerWindow);
+
+    btnStartGame.addEventListener("click", startGame);
+
+    // Keyboard shortcuts in MAIN window:
+    // Z = Correct, X = Wrong, C = Bank, N = Next Question
+    document.addEventListener("keydown", (e) => {
+      const key = e.key.toLowerCase();
+      if (key === "z") handleCorrect();
+      if (key === "x") handleWrong();
+      if (key === "c") handleBank();
+      if (key === "n") nextQuestion();
+    });
+
+    // Initial render
+    applyHistoryVisibility();
+    applyTimestampLabel();
+    applyControlsVisibility();
+    updateUI();
+  </script>
+</body>
+</html>
